@@ -2,9 +2,14 @@ namespace FSharp.Stats.Rootfinding
 
 open System
 
+/// <summary>
+/// Brent's method for one-dimensional root finding: combines bisection, the secant method and
+/// inverse quadratic interpolation. It requires a bracketing interval [lowerBound, upperBound]
+/// where the function changes sign, and is guaranteed to converge for continuous functions.
+/// </summary>
 module Brent =
     
-    ///
+    /// Rearranges the bracketing points so that the root stays bracketed and the best estimate has the smallest |f|.
     let private adjustBounds (lowerBound:float) (upperBound:float) (root:float) (fMin:float) (fMax:float) (fRoot:float) (d,e) =
         let isSignEqualFrootFMax = (Math.Sign(fRoot) = Math.Sign(fMax)) 
         let (upperBound',fMax',(d',e')) =
@@ -22,7 +27,7 @@ module Brent =
 
         lowerBound', upperBound'', root', fMin', fMax'', fRoot', (d',e')    
                
-    ///
+    /// Checks whether the interval half-width or |f(root)| is within the accuracy. Returns (converged, Some (xAccuracy, root, xMid)), or None if no progress is made.
     let private checkConvergence accuracy upperBound root fRoot xMid = 
         let xAccuracy = Double.Epsilon*(root |> abs) + 0.5 * accuracy
         let xMidOld = xMid
@@ -35,19 +40,19 @@ module Brent =
         | false -> 
             false, Some (xAccuracy, root, xMid')   
 
-    ///
+    /// Accepts the interpolation step p/q.
     let private acceptInterPolation d p q =
         let e' = d
         let d' = p/q
         d', e'         
         
-    ///    
+    /// Falls back to a bisection step.
     let private acceptBisection d xMid =
         let d' = xMid
         let e' = d 
         d', e'
 
-    ///
+    /// Attempts a secant / inverse quadratic interpolation step; uses bisection if the step is not acceptable.
     let private attemptInverseQuadraticInterpolation xAccuracy (lowerBound:float) (upperBound:float) (root:float) (fMin:float) (fMax:float) (fRoot:float) (d,e) xMid = 
         let s = fRoot/ fMin
         let isLowerBoundEqualToUpperBound =  FSharp.Stats.Precision.almostEqualNorm lowerBound upperBound 
@@ -73,7 +78,7 @@ module Brent =
                 acceptBisection d xMid
         (d',e')
 
-    ///
+    /// Moves to the new trial point (at least xAccuracy away from the current root) and evaluates the function there.
     let private updateBounds func xAccuracy root fRoot d xMid = 
         let lowerBound = root
         let fMin = fRoot
@@ -84,7 +89,25 @@ module Brent =
                 root + FSharp.Stats.Ops.signum xAccuracy xMid
         let fRoot' = func root'
         lowerBound, fMin, root', fRoot'
-    ///
+    /// <summary>
+    /// Tries to find a root of <paramref name="func"/> within [lowerBound, upperBound] using Brent's method.
+    /// </summary>
+    /// <param name="accuracy">Convergence tolerance on the root position (and on |f(root)|).</param>
+    /// <param name="maxInterations">Maximum number of iterations.</param>
+    /// <param name="func">Continuous function whose root is searched.</param>
+    /// <param name="lowerBound">Lower end of the bracketing interval.</param>
+    /// <param name="upperBound">Upper end of the bracketing interval.</param>
+    /// <returns>
+    /// Some root if converged; None if the function has the same sign at both bounds (root not bracketed)
+    /// or no further progress is possible.
+    /// </returns>
+    /// <remarks>Raises an exception if the root was not reached within <paramref name="maxInterations"/> iterations.</remarks>
+    /// <example>
+    /// <code>
+    /// // root of x^2 - 2 in [0, 2]
+    /// Brent.tryFindRootWith 1e-10 100 (fun x -> x*x - 2.) 0. 2.  // Some 1.41421356...
+    /// </code>
+    /// </example>
     let tryFindRootWith accuracy maxInterations (func: float -> float) (lowerBound:float) (upperBound:float) = 
         let fMin: float  = func lowerBound
         let fMax: float  = func upperBound
@@ -115,5 +138,13 @@ module Brent =
                 None 
         loop accuracy maxInterations 0 lowerBound upperBound upperBound fMin fMax fMax  (0.,0.) nan
     
+    /// <summary>
+    /// Tries to find a root of <paramref name="func"/> within [lowerBound, upperBound] using Brent's method
+    /// with accuracy 1e-8 and at most 100 iterations. See <c>tryFindRootWith</c> for details.
+    /// </summary>
+    /// <param name="func">Continuous function whose root is searched.</param>
+    /// <param name="lowerBound">Lower end of the bracketing interval.</param>
+    /// <param name="upperBound">Upper end of the bracketing interval.</param>
+    /// <returns>Some root, or None if the root is not bracketed by the bounds.</returns>
     let tryFindRoot (func: float -> float) (lowerBound:float) (upperBound:float) =
         tryFindRootWith 1e-8 100 func lowerBound upperBound

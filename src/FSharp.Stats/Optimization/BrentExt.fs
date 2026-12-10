@@ -1,37 +1,31 @@
-﻿namespace FSharp.Stats.Optimization
+namespace FSharp.Stats.Optimization
 
+/// <summary>
+/// Brent's method for one-dimensional minimization/maximization of a function on a bounded interval.
+/// Combines golden section search with parabolic interpolation and needs no derivatives.
+/// Finds a local extremum within the given bounds.
+/// </summary>
 module Brent = 
     open System
 
     /// (3.9 - sqrt(5)) / 2
     let private goldSectionRatio = 0.831966011250105
     
-    /// <summary>TO-DO: Refactor to global (ops)</summary>
-    /// <remarks></remarks>
-    /// <returns></returns>
-    /// <example>
-    /// <code>
-    /// </code>
-    /// </example>
+    /// Machine epsilon (2^-53) used to derive the minimal step size; TO-DO: Refactor to global (ops)
     let private doubleEpsilon = 1.11022302462516E-16
 
-    /// <summary>Compute stepsize</summary>
-    /// <remarks></remarks>
-    /// <param name="x"></param>
-    /// <param name="v"></param>
-    /// <param name="w"></param>
-    /// <param name="fx"></param>
-    /// <param name="fv"></param>
-    /// <param name="fw"></param>
-    /// <param name="tolAct"></param>
-    /// <param name="lowerBound"></param>
-    /// <param name="upperBound"></param>
-    /// <param name="middleRange"></param>
-    /// <returns></returns>
-    /// <example>
-    /// <code>
-    /// </code>
-    /// </example>
+    /// <summary>Computes the next step: a parabolic interpolation step if acceptable, otherwise a golden section step.</summary>
+    /// <param name="x">Best point so far.</param>
+    /// <param name="v">Previous value of w.</param>
+    /// <param name="w">Second best point.</param>
+    /// <param name="fx">f(x)</param>
+    /// <param name="fv">f(v)</param>
+    /// <param name="fw">f(w)</param>
+    /// <param name="tolAct">Actual tolerance; minimal step size.</param>
+    /// <param name="lowerBound">Current lower bound of the bracket.</param>
+    /// <param name="upperBound">Current upper bound of the bracket.</param>
+    /// <param name="middleRange">Midpoint of the bracket.</param>
+    /// <returns>The step to add to x.</returns>
     let private computeNewStep x v w fx fv fw tolAct lowerBound upperBound middleRange = 
 
         let newStep = 
@@ -61,16 +55,18 @@ module Brent =
         else 
             newStep'
 
-    /// <summary>Finds the minimum in the given function between the lower and upper boundary with given tolerance via brent search. Returns None if maxiterations are reached.</summary>
-    /// <remarks></remarks>
-    /// <param name="f"></param>
-    /// <param name="lowerBound"></param>
-    /// <param name="upperBound"></param>
-    /// <param name="tolerance"></param>
-    /// <param name="maxIterations"></param>
-    /// <returns></returns>
+    /// <summary>Finds a local minimum of <paramref name="f"/> between the lower and upper bound using Brent's method with the given tolerance. Returns None if the maximum number of iterations is reached.</summary>
+    /// <param name="f">Function to optimize.</param>
+    /// <param name="lowerBound">Lower end of the search interval (bounds are swapped if reversed).</param>
+    /// <param name="upperBound">Upper end of the search interval.</param>
+    /// <param name="tolerance">Absolute tolerance on the position of the extremum; must be positive.</param>
+    /// <param name="maxIterations">Maximum number of iterations.</param>
+    /// <returns>Some x of the extremum, or None if maxIterations was reached.</returns>
+    /// <remarks>Raises an exception if a bound or the tolerance is nan/infinite, the tolerance is not positive, or f returns a non-finite value.</remarks>
     /// <example>
     /// <code>
+    /// // minimum of (x - 1)^2 in [-5, 5]
+    /// Brent.minimize (fun x -> (x - 1.) ** 2.) -5. 5.  // Some 1.0 (approximately)
     /// </code>
     /// </example>
     let minimizeWith f lowerBound upperBound tolerance maxIterations = 
@@ -137,43 +133,49 @@ module Brent =
         //Initialize loop
         mainLoop 0 v v v fv fv fv lowerBound upperBound
 
-    /// <summary>Finds the minimum in the given function between the lower and upper boundary with tolerance 10^-7 via brent search. Returns None if 100 iterations are reached.   </summary>
-    /// <remarks></remarks>
-    /// <param name="f"></param>
-    /// <param name="lowerBound"></param>
-    /// <param name="upperBound"></param>
-    /// <returns></returns>
+    /// <summary>Finds a local minimum of <paramref name="f"/> between the lower and upper bound using Brent's method with tolerance 1e-7 and at most 100 iterations. Returns None if 100 iterations are reached.</summary>
+    /// <param name="f">Function to optimize.</param>
+    /// <param name="lowerBound">Lower end of the search interval (bounds are swapped if reversed).</param>
+    /// <param name="upperBound">Upper end of the search interval.</param>
+    /// <returns>Some x of the extremum, or None if 100 iterations were reached.</returns>
+    /// <remarks>Raises an exception if a bound or the tolerance is nan/infinite, the tolerance is not positive, or f returns a non-finite value.</remarks>
     /// <example>
     /// <code>
+    /// // minimum of (x - 1)^2 in [-5, 5]
+    /// Brent.minimize (fun x -> (x - 1.) ** 2.) -5. 5.  // Some 1.0 (approximately)
     /// </code>
     /// </example>
     let minimize f lowerBound upperBound = 
         minimizeWith f lowerBound upperBound 1.0E-7 100
 
-    /// <summary>Finds the maximum in the given function between the lower and upper boundary with given tolerance via brent search. Returns None if maxiterations are reached.</summary>
-    /// <remarks></remarks>
-    /// <param name="f"></param>
-    /// <param name="lowerBound"></param>
-    /// <param name="upperBound"></param>
-    /// <param name="tolerance"></param>
-    /// <param name="maxIterations"></param>
-    /// <returns></returns>
+    /// <summary>Finds a local maximum of <paramref name="f"/> between the lower and upper bound using Brent's method with the given tolerance. Returns None if the maximum number of iterations is reached.</summary>
+    /// <param name="f">Function to optimize.</param>
+    /// <param name="lowerBound">Lower end of the search interval (bounds are swapped if reversed).</param>
+    /// <param name="upperBound">Upper end of the search interval.</param>
+    /// <param name="tolerance">Absolute tolerance on the position of the extremum; must be positive.</param>
+    /// <param name="maxIterations">Maximum number of iterations.</param>
+    /// <returns>Some x of the extremum, or None if maxIterations was reached.</returns>
+    /// <remarks>Raises an exception if a bound or the tolerance is nan/infinite, the tolerance is not positive, or f returns a non-finite value.</remarks>
     /// <example>
     /// <code>
+    /// // maximum of (x - 1)^2 in [-5, 5]
+    /// Brent.maximize (fun x -> -(x - 1.) ** 2.) -5. 5.  // Some 1.0 (approximately)
     /// </code>
     /// </example>
     let maximizeWith f lowerBound upperBound tolerance maxIterations =
         let f' = fun x -> - f x
         minimizeWith f' lowerBound upperBound tolerance maxIterations
 
-    /// <summary>Finds the maximum in the given function between the lower and upper boundary with tolerance 10^-7 via brent search. Returns None if 100 iterations are reached.   </summary>
-    /// <remarks></remarks>
-    /// <param name="f"></param>
-    /// <param name="lowerBound"></param>
-    /// <param name="upperBound"></param>
-    /// <returns></returns>
+    /// <summary>Finds a local maximum of <paramref name="f"/> between the lower and upper bound using Brent's method with tolerance 1e-7 and at most 100 iterations. Returns None if 100 iterations are reached.</summary>
+    /// <param name="f">Function to optimize.</param>
+    /// <param name="lowerBound">Lower end of the search interval (bounds are swapped if reversed).</param>
+    /// <param name="upperBound">Upper end of the search interval.</param>
+    /// <returns>Some x of the extremum, or None if 100 iterations were reached.</returns>
+    /// <remarks>Raises an exception if a bound or the tolerance is nan/infinite, the tolerance is not positive, or f returns a non-finite value.</remarks>
     /// <example>
     /// <code>
+    /// // maximum of (x - 1)^2 in [-5, 5]
+    /// Brent.maximize (fun x -> -(x - 1.) ** 2.) -5. 5.  // Some 1.0 (approximately)
     /// </code>
     /// </example>
     let maximize f lowerBound upperBound =
