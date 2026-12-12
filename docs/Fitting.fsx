@@ -136,6 +136,13 @@ let coefficientsLinearLS =
 let predictionFunctionLinearLS x = 
     OLS.Linear.Univariable.predict coefficientsLinearLS x
 
+//Weighted least squares simple linear regression (the outlier at x = 9 is down-weighted)
+let weightsLinear = vector [|1.;1.;1.;1.;1.;1.;1.;1.;0.1;1.|]
+let coefficientsLinearWLS = 
+    OLS.Linear.Univariable.fitWithWeighting weightsLinear xData yData
+let predictionFunctionLinearWLS x = 
+    OLS.Linear.Univariable.predict coefficientsLinearWLS x
+
 //Robust simple linear regression
 let coefficientsLinearRobust = 
     RobustRegression.Linear.theilSenEstimator xData yData 
@@ -161,6 +168,13 @@ let predictionLS =
     Chart.Line(fit)
     |> Chart.withTraceInfo "least squares (LS)"
 
+let predictionWLS = 
+    let fit = 
+        [|0. .. 11.|] 
+        |> Array.map (fun x -> x,predictionFunctionLinearWLS x)
+    Chart.Line(fit)
+    |> Chart.withTraceInfo "weighted least squares (WLS)"
+
 let predictionRobust = 
     let fit = 
         [|0. .. 11.|] 
@@ -176,7 +190,7 @@ let predictionRTO =
     |> Chart.withTraceInfo "LS through origin"
 
 let simpleLinearChart =
-    [rawChart;predictionLS;predictionRTO;predictionRobust;] 
+    [rawChart;predictionLS;predictionWLS;predictionRTO;predictionRobust;] 
     |> Chart.combine
     |> Chart.withTemplate ChartTemplates.lightMirrored
 
