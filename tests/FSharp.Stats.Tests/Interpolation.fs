@@ -93,6 +93,27 @@ let polynomialInterpolationTests =
         ]
 
 [<Tests>]
+let unsortedInputTests =
+    // y = x^2 given in unsorted x order. Hand-derived value at x = 1.5 is 2.25
+    let x = vector [3.0; 0.0; 2.0; 1.0]
+    let y = vector [9.0; 0.0; 4.0; 1.0]
+    let slopes = vector [6.0; 0.0; 4.0; 2.0]
+
+    testList "Interpolation.UnsortedInput" [
+        testCase "CubicSpline.interpolate sorts by x" <| fun () ->
+            let coefs = CubicSpline.interpolate CubicSpline.Quadratic x y
+            Expect.floatClose Accuracy.high (CubicSpline.predict coefs 1.5) 2.25 "Fitted value should be equal"
+
+        testCase "Hermite.interpolate sorts by x" <| fun () ->
+            let coefs = CubicSpline.Hermite.interpolate x y
+            Expect.floatClose Accuracy.high (CubicSpline.Hermite.predict coefs 1.5) 2.25 "Fitted value should be equal"
+
+        testCase "Hermite.interpolateWithSlopes sorts slopes with x" <| fun () ->
+            let coefs = CubicSpline.Hermite.interpolateWithSlopes x y slopes
+            Expect.floatClose Accuracy.high (CubicSpline.Hermite.predict coefs 1.5) 2.25 "Fitted value should be equal"
+    ]
+
+[<Tests>]
 let BezierInterpolationTests =
     testList "Interpolation.Bezier" [
 
