@@ -1458,8 +1458,9 @@ module Interpolation =
                     |> Seq.indexed
                     |> Seq.sortBy snd
                     |> Seq.map fst
-                Vector.init xValues.Length (fun i -> xValues.[Seq.item i order]),
-                Vector.init xValues.Length (fun i -> yValues.[Seq.item i order])
+                    |> Seq.toArray
+                Vector.init xValues.Length (fun i -> xValues.[order.[i]]),
+                Vector.init xValues.Length (fun i -> yValues.[order.[i]])
 
             let intervalNumber = xVal.Length - 1
 
@@ -2002,8 +2003,9 @@ module Interpolation =
                         |> Seq.indexed
                         |> Seq.sortBy snd
                         |> Seq.map fst
-                    Vector.init xData.Length (fun i -> xData.[Seq.item i order]),
-                    Vector.init xData.Length (fun i -> yData.[Seq.item i order])
+                        |> Seq.toArray
+                    Vector.init xData.Length (fun i -> xData.[order.[i]]),
+                    Vector.init xData.Length (fun i -> yData.[order.[i]])
                 
                 let slopes = 
                     Vector.init xVal.Length (fun i ->
@@ -2034,9 +2036,10 @@ module Interpolation =
                         |> Seq.indexed
                         |> Seq.sortBy snd
                         |> Seq.map fst
-                    Vector.init xData.Length (fun i -> xData.[Seq.item i order]),
-                    Vector.init xData.Length (fun i -> yData.[Seq.item i order]),
-                    Vector.init xData.Length (fun i -> slopes.[Seq.item i order])
+                        |> Seq.toArray
+                    Vector.init xData.Length (fun i -> xData.[order.[i]]),
+                    Vector.init xData.Length (fun i -> yData.[order.[i]]),
+                    Vector.init xData.Length (fun i -> slopes.[order.[i]])
                 HermiteCoef.Create xData' yData' slopes'
 
             /// <summary>
