@@ -455,6 +455,16 @@ module KNN =
                 Expect.isTrue predicted.IsSome "Has Label"
                 Expect.equal predicted.Value "blue" "label should be blue"
 
+            // Expected: the most frequent label among the k nearest neighbors, as in
+            // sklearn.neighbors.KNeighborsClassifier(n_neighbors=3) with uniform weights (hand-derived)
+            testCase "Seq.predict returns the majority label" <| fun () ->
+                let labeledPoints = seq { 0.0, "a"; 0.1, "a"; 0.2, "b"; 5.0, "b" }
+                let distance (a: float) (b: float) = abs (a - b)
+
+                let predicted = KNN.Seq.predict distance labeledPoints 3 0.0
+
+                Expect.equal predicted (Some "a") "majority label should win over the largest label"
+
             testCase "KnnClassifier.blueVsRedPoints" <| fun () ->
                 let knnClassifier = KNN.Classifier(FSharp.Stats.DistanceMetrics.euclidean, 3)
 

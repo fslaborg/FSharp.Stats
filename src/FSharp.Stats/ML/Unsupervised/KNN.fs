@@ -66,7 +66,7 @@ module KNN =
         /// let points = seq { [ 2.0; 4.0 ]; [ 1.0; 3.0 ]; [ 2.0; 4.0 ]; [ 3.0; 2.0 ]; [ 2.0; 1.0 ]; [ 5.0; 6.0 ]; [ 4.0; 5.0 ]; [ 4.0; 6.0 ]; [ 6.0; 6.0 ]; [ 5.0; 4.0 ] }
         /// let labels = seq { "red"; "red"; "red"; "red"; "red"; "blue"; "blue"; "blue"; "blue"; "blue" }
         /// let labeledPoints = Seq.zip points labels
-        /// let prediction = FSharp.Stats.ML.Unsupervised.KNN.Seq.KNN.Seq.predict FSharp.Stats.DistanceMetrics.euclidean labeledPoints 3
+        /// let prediction = FSharp.Stats.ML.Unsupervised.KNN.Seq.predict FSharp.Stats.DistanceMetrics.euclidean labeledPoints 3
         ///
         /// let color = prediction [3.0; 3.0] // should be: Some "red"
         /// let color = prediction [6.0; 6.0] // should be: Some "blue"
@@ -82,19 +82,13 @@ module KNN =
             if Seq.isEmpty labeledPoints || k <= 0 then
                 None
             else
-                let distanceIndices=
-                    labeledPoints
-                    |> Seq.mapi (fun idx (p, _) -> idx, distance p x)
-
-                let kNearestNeighborIndices =
-                    distanceIndices
-                    |> Seq.sortBy snd // snd = distance value
-                    |> Seq.take k
-
                 let label =
-                    kNearestNeighborIndices
-                    |> Seq.countBy (fun (idx, _) -> labeledPoints |> Seq.item idx |> snd)
-                    |> Seq.maxBy fst
+                    labeledPoints
+                    |> Seq.map (fun (p, l) -> distance p x, l)
+                    |> Seq.sortBy fst // fst = distance value
+                    |> Seq.take k
+                    |> Seq.countBy snd // snd = label
+                    |> Seq.maxBy snd // snd = number of neighbors with this label
                     |> fst
 
                 Some label
